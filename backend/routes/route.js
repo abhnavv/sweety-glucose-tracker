@@ -3,6 +3,8 @@ const router = express.Router()
 const authController = require('../controllers/authController')
 const authMiddleware = require('../middleware/authMiddleware')
 const readingController = require('../controllers/readingController')
+const reportController = require('../controllers/reportController')
+
 // registration route
 router.post('/register',authController.registerUserController)
 
@@ -20,6 +22,10 @@ router.put(`/edit/:id`,authMiddleware,readingController.updateReadingController)
 
 // delete readings route
 router.delete(`/delete/:id`,authMiddleware,readingController.deleteReadingController)
+
+// daily report route
+router.get(`/reports/daily`,authMiddleware,reportController.getDailyReportController)
+
 
 
 module.exports = router

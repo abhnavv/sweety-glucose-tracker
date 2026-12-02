@@ -1,0 +1,99 @@
+const pool = require('../config/db')
+
+exports.getDailyReportController = async(req,res) => {
+    try {
+        const {userId} = req.payload
+        const {date} = req.query
+        // check date has value
+        if (!date) {
+            return res.status(400).json({
+                success: false,
+                message: 'Date is required',
+                data: null
+            })
+        } 
+        // checks date format
+        const dateRegex = /^\d{4}-\d{2}-\d{2}$/
+        if(!dateRegex.test(date)){
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid date format. Use YYYY-MM-DD',
+                data: null
+            })
+        }
+        // calender validation
+        const parseDate = new Date(`${date}T00:00:00Z`)
+        if(Number.isNaN(parseDate.getTime()) || parseDate.toISOString().slice(0,10) !== date){
+            return res.status(400).json({
+                success: false,
+                message: 'Invalid calendar date',
+                data: null
+            })
+        } 
+        // future date validation
+        const today = new Date().toISOString().slice(0,10)
+        if(date > today){
+            return res.status(400).json({
+                success: false,
+                message: 'Future dates are not allowed',
+                data: null
+            })
+        }
+
+        // fetch report statistics
+        const result = await pool.query(
+            `SELECT MAX(glucose_value) AS highest,
+            MIN(glucose_value) AS lowest,
+            ROUND(AVG(glucose_value),1) AS average,
+            COUNT(*) AS total_readings
+            FROM readings 
+            WHERE user_id = $1
+            AND reading_date =$2`,
+            [userId,date]
+        )
+        console.log(result.rows[0]);
+        if(Number(result.rows[0].total_readings) === 0){
+            return res.status(200).json({
+                success:true,
+                message:"There is no readings in the current selected date",
+                data:{
+                    highest: null,
+                    lowest: null,
+                    average: null,
+                    total_readings: 0,
+                    readings: []
+                }
+            })
+        }
+        const readingsResult = await pool.query(
+            `SELECT id,
+            TO_CHAR(reading_date,'YYYY-MM-DD') AS reading_date,
+            time_slot,
+            glucose_value
+            FROM readings 
+            WHERE user_id = $1 
+            AND reading_date = $2
+            ORDER BY created_at ASC`,
+            [userId,date]
+        )
+        return res.status(200).json({
+            success:true,
+            message:"Daily Report fetched successfully",
+            data:{
+                highest:result.rows[0].highest,
+                lowest:result.rows[0].lowest,
+                average:result.rows[0].average,
+                total_readings:Number(result.rows[0].total_readings),
+                readings:readingsResult.rows
+            }
+        })
+    } catch (error) {
+        console.error(error);
+        return res.status(500).json({
+            success: false,
+            message: 'Internal Server Error',
+            data: null
+        })
+        
+    }
+}

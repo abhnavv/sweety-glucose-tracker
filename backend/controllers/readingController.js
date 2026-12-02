@@ -25,7 +25,7 @@ exports.addReadingController = async (req,res) => {
         const validSlots = [
             'Morning fasting',
             'After breakfast',
-            'After lunch',
+            'After launch',
             'After dinner'
         ];
         if(!validSlots.includes(time_slot)){
@@ -304,3 +304,4 @@ exports.deleteReadingController = async (req,res) => {
     }
 
 }
+
