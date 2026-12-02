@@ -1,0 +1,11 @@
+
+# Environment variables
+.env
+.env.*
+
+# Dependencies
+node_modules/
+
+# Optional: logs
+*.log
+npm-debug.log*
