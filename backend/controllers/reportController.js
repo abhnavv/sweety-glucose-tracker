@@ -1,5 +1,6 @@
 const pool = require('../config/db')
 
+// daily report controller
 exports.getDailyReportController = async(req,res) => {
     try {
         const {userId} = req.payload
@@ -31,7 +32,9 @@ exports.getDailyReportController = async(req,res) => {
             })
         } 
         // future date validation
-        const today = new Date().toISOString().slice(0,10)
+        const today = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Kolkata'
+        }).format(new Date())
         if(date > today){
             return res.status(400).json({
                 success: false,
@@ -97,3 +100,59 @@ exports.getDailyReportController = async(req,res) => {
         
     }
 }
+
+// monthly to date report controller
+exports.getMonthToDateReportController = async(req,res) => {
+    try {
+        const {userId} = req.payload
+        const today = new Intl.DateTimeFormat('en-CA', {
+            timeZone: 'Asia/Kolkata'
+        }).format(new Date())
+        const startDate = `${today.slice(0, 8)}01`
+        const endDate = today
+        // query
+        const result = await pool.query(
+            `SELECT MAX(glucose_value) AS highest,
+            MIN(glucose_value) AS lowest,
+            ROUND(AVG(glucose_value),1) AS average,
+            COUNT(*) AS total_readings
+            FROM readings 
+            WHERE user_id = $1
+            AND reading_date BETWEEN $2 AND $3`,
+            [userId,startDate,endDate]
+        )
+        if (Number(result.rows[0].total_readings) === 0) {
+            return res.status(200).json({
+                success: true,
+                message: 'No readings found for the current month',
+                data: {
+                    highest: null,
+                    lowest: null,
+                    average: null,
+                    total_readings: 0
+                }
+            })
+        }
+        return res.status(200).json({
+            success: true,
+            message: 'Month-to-Date report fetched successfully',
+            data: {
+                start_date: startDate,
+                end_date: endDate,
+                highest: result.rows[0].highest,
+                lowest: result.rows[0].lowest,
+                average: result.rows[0].average,
+                total_readings: Number(result.rows[0].total_readings)
+            }
+        })
+    } catch (error) {
+        console.error(error)
+        return res.status(500).json({
+            success: false,
+            message: 'Internal Server Error',
+            data: null
+        })
+    }
+}
+
+
