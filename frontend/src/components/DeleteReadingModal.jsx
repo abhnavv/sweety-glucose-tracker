@@ -1,13 +1,31 @@
 
 import { Trash2, X, AlertTriangle } from 'lucide-react'
+import formatDate from '../utils/formatDate'
+import { deleteReadingAPI } from '../services/allApi'
 
 function DeleteReadingModal({ reading, onClose, onConfirm }) {
   if (!reading) return null
-
   const date = reading.reading_date || reading.date
   const slot = reading.time_slot || reading.slot
   const value = reading.glucose_value ?? reading.value
-
+  
+  const handleDelete = async (id) => {
+    try {
+      const response = await deleteReadingAPI(id)
+      if(response.status === 200){
+        setReadings((previousReadings) =>
+          previousReadings.filter((reading) => reading.id !== id)
+        )
+        setSelectedReading(null)
+        toast.success('Reading deleted successfully!')
+      }
+    } catch (error) {
+      console.error("Delete Error : ",error);
+      toast.error(
+        error.response?.data?.message || 'Failed to delete reading'
+      )
+    }
+  }
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4">
 
@@ -52,7 +70,7 @@ function DeleteReadingModal({ reading, onClose, onConfirm }) {
           <div className="flex items-center justify-between">
             <span className="text-sm text-gray-500">Date</span>
             <span className="text-sm font-medium text-gray-800">
-              {date}
+              {formatDate(date)}
             </span>
           </div>
 

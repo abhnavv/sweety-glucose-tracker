@@ -24,3 +24,13 @@ export const monthToDateReadingsAPI = async() => {
 export const addReadingAPI = async(userData) => {
     return apiService('POST','/add',userData)
 }
+
+// update reading API
+export const updateReadingAPI = async (id, userData) => {
+    return apiService('PUT', `/edit/${id}`, userData)
+}
+
+// delete reading API
+export const deleteReadingAPI = async (id) => {
+    return apiService('DELETE', `/delete/${id}`, {})
+}
