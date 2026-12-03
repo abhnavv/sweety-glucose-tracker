@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { toast } from 'react-toastify'
 
@@ -16,33 +16,64 @@ import {
 } from 'lucide-react'
 
 import DeleteReadingModal from '../components/DeleteReadingModal'
+import { getReadingsAPI, monthToDateReadingsAPI } from '../services/allApi'
+import formatDate from '../utils/formatDate'
+import formatMonthDate from '../utils/formatMonthDate'
 
 function Dashboard() {
   const navigate = useNavigate()
 
-  // Sample reading history
-  const initialReadings = [
-    { id: 1, date: '2026-12-03', slot: 'Morning fasting', value: 105 },
-    { id: 2, date: '2026-12-03', slot: 'After breakfast', value: 142 },
-    { id: 3, date: '2026-12-03', slot: 'After lunch', value: 128 },
-    { id: 4, date: '2026-12-02', slot: 'Morning fasting', value: 98 },
-    { id: 5, date: '2026-12-02', slot: 'After breakfast', value: 135 },
-    { id: 6, date: '2026-12-02', slot: 'After lunch', value: 120 },
-    { id: 7, date: '2026-12-02', slot: 'After dinner', value: 150 },
-    { id: 8, date: '2026-12-01', slot: 'Morning fasting', value: 110 },
-    { id: 9, date: '2026-12-01', slot: 'After breakfast', value: 145 },
-    { id: 10, date: '2026-12-01', slot: 'After dinner', value: 130 },
-  ]
+  useEffect(() => {
+    fetchReadings()
+    fetchMonthSummary()
+  },[])
+  // fetch entire readings
+  const fetchReadings = async() => {
+    try {
+      setLoading(true)
+      const response = await getReadingsAPI()
+      console.log("readings API response:",response.data)
+      if(response.status === 200){
+        setReadings(response.data.data)
+      }
+    } catch (error) {
+      console.error(error);
+      toast.error(error.userMessage || 'Failed to fetch readings')
+    }finally{
+      setLoading(false)
+    }
+  }
 
+  // fetch the current month readings summaries
+  const fetchMonthSummary = async () => {
+    try {
+      const response = await monthToDateReadingsAPI()
+      console.log("summary : ",response.data)
+      if(response.status === 200){
+        setMonthSummary(response.data.data)
+      }
+    } catch (error) {
+      console.error('Monthly Summary Error:', error.response?.data || error)
+      toast.error("Failed to fetch monthly summary");
+    }
+  }
   // States
-  const [readings, setReadings] = useState(initialReadings)
+  const [readings, setReadings] = useState([])
   const [selectedReading, setSelectedReading] = useState(null)
-
+  const [loading, setLoading] = useState(true)
+  const [monthSummary, setMonthSummary] = useState({
+    average:0,
+    highest:0,
+    lowest:0,
+    total_readings:0,
+    start_date:'',
+    end_date:''
+  })
   // Monthly summary
   const summaryCards = [
     {
       title: 'Monthly Average',
-      value: '125.4',
+      value:monthSummary.average ?? 0,
       unit: 'mg/dL',
       description: 'Average glucose this month',
       icon: Activity,
@@ -50,7 +81,7 @@ function Dashboard() {
     },
     {
       title: 'Highest Reading',
-      value: '180',
+      value:monthSummary.highest ?? 0,
       unit: 'mg/dL',
       description: 'Highest value this month',
       icon: TrendingUp,
@@ -58,7 +89,7 @@ function Dashboard() {
     },
     {
       title: 'Lowest Reading',
-      value: '85',
+      value:monthSummary.lowest ?? 0,
       unit: 'mg/dL',
       description: 'Lowest value this month',
       icon: TrendingDown,
@@ -66,14 +97,22 @@ function Dashboard() {
     },
     {
       title: 'Total Readings',
-      value: '24',
+      value: readings.length,
       unit: 'readings',
-      description: 'Readings recorded this month',
+      description: 'Total readings recorded',
       icon: Droplet,
       color: 'bg-purple-100 text-purple-600',
-    },
+    }
   ]
 
+  // today date calculations
+  const today = new Date()
+  const formattedDate = today.toLocaleDateString('en-US', {
+    weekday: 'long',
+    year: 'numeric',
+    month: 'long',
+    day: 'numeric',
+  })
   // Delete selected reading
   const handleDelete = (id) => {
     setReadings((previousReadings) =>
@@ -95,7 +134,7 @@ function Dashboard() {
 
           <div className="flex items-center gap-2 text-sm font-medium text-green-600">
             <CalendarDays size={17} />
-            Thursday, December 3, 2026
+            {formattedDate}
           </div>
 
           <h1 className="mt-2 text-3xl font-bold text-gray-800">
@@ -126,7 +165,8 @@ function Dashboard() {
           </h2>
 
           <p className="mt-1 text-sm text-gray-500">
-            Glucose statistics from December 1 to December 3, 2026
+            Glucose statistics from {formatMonthDate(monthSummary.start_date)} {' '} to {' '}
+            {formatMonthDate(monthSummary.end_date)}
           </p>
         </div>
 
@@ -200,7 +240,7 @@ function Dashboard() {
         {/* Reading Table */}
         <div className="overflow-x-auto">
 
-          <table className="w-full min-w-[750px] text-left">
+          <table className="w-full min-w-187.5 text-left">
 
             <thead className="bg-gray-50 text-xs uppercase text-gray-500">
               <tr>
@@ -227,16 +267,16 @@ function Dashboard() {
                     </td>
 
                     <td className="px-6 py-4 text-sm text-gray-600">
-                      {reading.date}
+                      {formatDate(reading.reading_date)}
                     </td>
 
                     <td className="px-6 py-4 text-sm font-medium text-gray-700">
-                      {reading.slot}
+                      {reading.time_slot}
                     </td>
 
                     <td className="px-6 py-4">
                       <span className="font-semibold text-gray-800">
-                        {reading.value}
+                        {reading.glucose_value}
                       </span>
 
                       <span className="ml-1 text-xs text-gray-400">

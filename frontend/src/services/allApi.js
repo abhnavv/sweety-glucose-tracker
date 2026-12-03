@@ -9,3 +9,13 @@ export const registerAPI = async(userData) => {
 export const loginAPI = async(userData) => {
     return apiService('POST','/login',userData)
 }
+
+// get readings
+export const getReadingsAPI = async() => {
+    return apiService('GET','/readings',{})
+}
+
+// get month to date readings api
+export const monthToDateReadingsAPI = async() => {
+    return apiService('GET','/reports/current-month',{})
+}
