@@ -15,11 +15,6 @@ export const getReadingsAPI = async() => {
     return apiService('GET','/readings',{})
 }
 
-// get month to date readings api
-export const monthToDateReadingsAPI = async() => {
-    return apiService('GET','/reports/current-month',{})
-}
-
 // add reading api
 export const addReadingAPI = async(userData) => {
     return apiService('POST','/add',userData)
@@ -34,3 +29,19 @@ export const updateReadingAPI = async (id, userData) => {
 export const deleteReadingAPI = async (id) => {
     return apiService('DELETE', `/delete/${id}`, {})
 }
+
+// get daily readings api
+export const dailyReadingsAPI = async(date) => {
+    return apiService('GET',`/reports/daily?date=${date}`,{})
+}
+
+// get month to date readings api
+export const monthToDateReadingsAPI = async() => {
+    return apiService('GET','/reports/current-month',{})
+}
+
+// get previous month readings api
+export const previousMonthReadingsAPI = async() => {
+    return apiService('GET','/reports/previous-month',{})
+}
+

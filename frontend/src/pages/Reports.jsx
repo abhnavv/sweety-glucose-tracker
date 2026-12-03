@@ -1,5 +1,5 @@
 
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useFormik } from 'formik'
 import * as Yup from 'yup'
 import { toast } from 'react-toastify'
@@ -14,66 +14,115 @@ import {
   FileBarChart,
 } from 'lucide-react'
 
+import {
+  dailyReadingsAPI,
+  monthToDateReadingsAPI,
+  previousMonthReadingsAPI,
+} from '../services/allApi'
+
 function Reports() {
   const [activeTab, setActiveTab] = useState('daily')
-  const [dailyReadings, setDailyReadings] = useState([])
 
+  const [dailyReadings, setDailyReadings] = useState([])
+  const [dailyReport, setDailyReport] = useState(null)
+  const [monthlyReport, setMonthlyReport] = useState(null)
+  const [previousMonthReport, setPreviousMonthReport] = useState(null)
+
+  const [loading, setLoading] = useState(false)
+
+  // Get today's date using Indian timezone
   const today = new Intl.DateTimeFormat('en-CA', {
     timeZone: 'Asia/Kolkata',
   }).format(new Date())
 
+  // Report tabs
   const tabs = [
     { id: 'daily', label: 'Daily Report' },
     { id: 'month', label: 'Month-to-Date' },
     { id: 'previous', label: 'Previous Month' },
   ]
 
-  // Hardcoded sample report data
-  const sampleReports = {
-    daily: {
-      average: '125.4',
-      highest: 142,
-      lowest: 105,
-      total: 3,
-    },
-    month: {
-      average: '125.4',
-      highest: 180,
-      lowest: 85,
-      total: 24,
-    },
-    previous: {
-      average: '132.6',
-      highest: 190,
-      lowest: 92,
-      total: 86,
-    },
+  // Fetch daily report
+  const fetchDailyReport = async (date) => {
+    try {
+      setLoading(true)
+      setDailyReport(null)
+      setDailyReadings([])
+
+      const response = await dailyReadingsAPI(date)
+      const data = response.data.data
+
+      setDailyReport(data)
+      setDailyReadings(data.readings || [])
+
+      if (data.total_readings > 0) {
+        toast.success('Daily report loaded successfully')
+      } else {
+        toast.info('No readings found for this date')
+      }
+    } catch (error) {
+      console.error('Daily Report Error:', error)
+
+      toast.error(
+        error.response?.data?.message || 'Failed to load daily report'
+      )
+    } finally {
+      setLoading(false)
+    }
   }
 
-  // Hardcoded individual daily readings
-  const sampleDailyReadings = [
-    {
-      id: 1,
-      date: '2026-12-03',
-      slot: 'Morning fasting',
-      value: 105,
-    },
-    {
-      id: 2,
-      date: '2026-12-03',
-      slot: 'After breakfast',
-      value: 142,
-    },
-    {
-      id: 3,
-      date: '2026-12-03',
-      slot: 'After lunch',
-      value: 128,
-    },
-  ]
+  // Fetch current month report
+  const fetchMonthReport = async () => {
+    try {
+      setLoading(true)
+      setMonthlyReport(null)
 
-  const selectedReport = sampleReports[activeTab]
+      const response = await monthToDateReadingsAPI()
 
+      setMonthlyReport(response.data.data)
+    } catch (error) {
+      console.error('Monthly Report Error:', error)
+
+      toast.error(
+        error.response?.data?.message || 'Failed to load current month report'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Fetch previous month report
+  const fetchPreviousMonthReport = async () => {
+    try {
+      setLoading(true)
+      setPreviousMonthReport(null)
+
+      const response = await previousMonthReadingsAPI()
+
+      setPreviousMonthReport(response.data.data)
+    } catch (error) {
+      console.error('Previous Month Report Error:', error)
+
+      toast.error(
+        error.response?.data?.message || 'Failed to load previous month report'
+      )
+    } finally {
+      setLoading(false)
+    }
+  }
+
+  // Load report whenever the selected tab changes
+  useEffect(() => {
+    if (activeTab === 'daily') {
+      fetchDailyReport(today)
+    } else if (activeTab === 'month') {
+      fetchMonthReport()
+    } else if (activeTab === 'previous') {
+      fetchPreviousMonthReport()
+    }
+  }, [activeTab])
+
+  // Date validation
   const validationSchema = Yup.object({
     reportDate: Yup.string()
       .required('Please select a date.')
@@ -84,64 +133,81 @@ function Reports() {
       ),
   })
 
+  // Formik date selection
   const formik = useFormik({
     initialValues: {
       reportDate: today,
     },
     validationSchema,
+
     onSubmit: (values) => {
-      console.log('Selected report date:', values.reportDate)
-
-      setDailyReadings(
-        values.reportDate === '2026-12-03'
-          ? sampleDailyReadings
-          : []
-      )
-
-      if (values.reportDate === '2026-12-03') {
-        toast.success('Daily report loaded successfully!')
-      } else {
-        toast.info('No sample readings available for this date.')
-      }
+      fetchDailyReport(values.reportDate)
     },
   })
 
+  // Select report according to active tab
+  const selectedReport = {
+    daily: dailyReport,
+    month: monthlyReport,
+    previous: previousMonthReport,
+  }[activeTab]
+
+  // Summary cards
   const summaryCards = [
     {
       title: 'Average Glucose',
-      value: selectedReport.average,
+      value: selectedReport?.average ?? '—',
       unit: 'mg/dL',
       icon: Activity,
       color: 'bg-green-100 text-green-600',
     },
     {
       title: 'Highest Reading',
-      value: selectedReport.highest,
+      value: selectedReport?.highest ?? '—',
       unit: 'mg/dL',
       icon: TrendingUp,
       color: 'bg-orange-100 text-orange-600',
     },
     {
       title: 'Lowest Reading',
-      value: selectedReport.lowest,
+      value: selectedReport?.lowest ?? '—',
       unit: 'mg/dL',
       icon: TrendingDown,
       color: 'bg-blue-100 text-blue-600',
     },
     {
       title: 'Total Readings',
-      value: selectedReport.total,
+      value: selectedReport?.total_readings ?? 0,
       unit: 'readings',
       icon: Droplet,
       color: 'bg-purple-100 text-purple-600',
     },
   ]
 
-  const reportPeriod = {
-    daily: 'Selected Date',
-    month: 'December 1 – December 3, 2026',
-    previous: 'November 1 – November 30, 2026',
+  // Format date as Month Day, Year
+  const formatReportDate = (date) => {
+    if (!date) return ''
+
+    const [year, month, day] = date.split('-')
+
+    return new Date(
+      Number(year),
+      Number(month) - 1,
+      Number(day)
+    ).toLocaleDateString('en-US', {
+      month: 'long',
+      day: 'numeric',
+      year: 'numeric',
+    })
   }
+
+  // Dynamic report period
+  const reportPeriod =
+    activeTab === 'daily'
+      ? `Report for ${formatReportDate(formik.values.reportDate)}`
+      : selectedReport?.start_date && selectedReport?.end_date
+        ? `${formatReportDate(selectedReport.start_date)} – ${formatReportDate(selectedReport.end_date)}`
+        : 'Report period'
 
   return (
     <div className="space-y-8">
@@ -228,10 +294,11 @@ function Reports() {
 
             <button
               type="submit"
-              className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-600 px-6 py-3 font-medium text-white hover:bg-green-700"
+              disabled={loading}
+              className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-600 px-6 py-3 font-medium text-white hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-60"
             >
               <Search size={18} />
-              Generate Report
+              {loading ? 'Generating...' : 'Generate Report'}
             </button>
 
           </form>
@@ -245,24 +312,22 @@ function Reports() {
         </h2>
 
         <p className="mt-1 text-sm text-gray-500">
-          {activeTab === 'daily'
-            ? `Report for ${formik.values.reportDate}`
-            : reportPeriod[activeTab]}
+          {reportPeriod}
         </p>
       </div>
+
+      {/* Loading Message */}
+      {loading && (
+        <p className="text-center text-sm text-gray-500">
+          Loading report...
+        </p>
+      )}
 
       {/* Summary Cards */}
       <section className="grid grid-cols-1 gap-5 sm:grid-cols-2 xl:grid-cols-4">
 
         {summaryCards.map((card) => {
           const Icon = card.icon
-
-          const value =
-            activeTab === 'daily' && dailyReadings.length === 0
-              ? card.title === 'Total Readings'
-                ? 0
-                : '—'
-              : card.value
 
           return (
             <div
@@ -282,7 +347,7 @@ function Reports() {
 
               <div className="mt-5 flex items-baseline gap-2">
                 <span className="text-3xl font-bold text-gray-800">
-                  {value}
+                  {card.value}
                 </span>
 
                 <span className="text-sm text-gray-500">
@@ -311,7 +376,7 @@ function Reports() {
           </div>
 
           <div className="overflow-x-auto">
-            <table className="w-full min-w-[600px] text-left">
+            <table className="w-full min-w-150 text-left">
 
               <thead className="bg-gray-50 text-xs uppercase text-gray-500">
                 <tr>
@@ -327,32 +392,36 @@ function Reports() {
                 {dailyReadings.length > 0 ? (
                   dailyReadings.map((reading, index) => (
                     <tr key={reading.id} className="hover:bg-gray-50">
+
                       <td className="px-6 py-4 text-sm text-gray-500">
                         {index + 1}
                       </td>
 
                       <td className="px-6 py-4 text-sm text-gray-600">
-                        {reading.date}
+                        {formatReportDate(reading.reading_date)}
                       </td>
 
                       <td className="px-6 py-4 text-sm font-medium text-gray-700">
-                        {reading.slot}
+                        {reading.time_slot}
                       </td>
 
                       <td className="px-6 py-4 text-sm font-semibold text-gray-800">
-                        {reading.value} mg/dL
+                        {reading.glucose_value} mg/dL
                       </td>
+
                     </tr>
                   ))
                 ) : (
-                  <tr>
-                    <td
-                      colSpan="4"
-                      className="px-6 py-10 text-center text-sm text-gray-500"
-                    >
-                      No readings available for this date.
-                    </td>
-                  </tr>
+                  !loading && (
+                    <tr>
+                      <td
+                        colSpan="4"
+                        className="px-6 py-10 text-center text-sm text-gray-500"
+                      >
+                        No readings available for this date.
+                      </td>
+                    </tr>
+                  )
                 )}
 
               </tbody>
@@ -368,7 +437,6 @@ function Reports() {
         </section>
       )}
 
-      
     </div>
   )
 }
