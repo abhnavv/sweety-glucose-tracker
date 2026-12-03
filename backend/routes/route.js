@@ -27,8 +27,10 @@ router.delete(`/delete/:id`,authMiddleware,readingController.deleteReadingContro
 router.get(`/reports/daily`,authMiddleware,reportController.getDailyReportController)
 
 // month to date report route
-router.get(`/reports/month-to-date`,authMiddleware,reportController.getMonthToDateReportController)
+router.get(`/reports/current-month`,authMiddleware,reportController.getMonthToDateReportController)
 
+//prev month report route
+router.get(`/reports/previous-month`,authMiddleware,reportController.getPreviousMonthReportController)
 
 
 module.exports = router
