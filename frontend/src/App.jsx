@@ -6,6 +6,7 @@ import Dashboard from './pages/Dashboard'
 import Reports from './pages/Reports'
 import AddReadings from './pages/AddReadings'
 import Login from './pages/LoginPage'
+import AppLayout from './components/AppLayout'
 function App() {
   
   return (
