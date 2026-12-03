@@ -19,3 +19,8 @@ export const getReadingsAPI = async() => {
 export const monthToDateReadingsAPI = async() => {
     return apiService('GET','/reports/current-month',{})
 }
+
+// add reading api
+export const addReadingAPI = async(userData) => {
+    return apiService('POST','/add',userData)
+}

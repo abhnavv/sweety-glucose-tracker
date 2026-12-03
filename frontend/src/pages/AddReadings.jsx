@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   Save,
 } from 'lucide-react'
+import { addReadingAPI } from '../services/allApi'
 
 function AddReadings() {
   const navigate = useNavigate()
@@ -56,12 +57,30 @@ function AddReadings() {
 
     validationSchema,
 
-    onSubmit: (values, { resetForm }) => {
-      console.log('Sample reading:', values)
-
-      toast.success('Glucose reading added successfully!')
-
-      resetForm()
+    onSubmit: async(values, { setSubmitting,resetForm }) => {
+      try {
+        const response = await addReadingAPI({
+          reading_date:values.reading_date,
+          time_slot:values.time_slot,
+          glucose_value:Number(values.glucose_value)
+        })
+        if(response.status === 201){
+          toast.success('Glucose reading added successfully!')
+          resetForm()
+          navigate('/dashboard')
+        }
+      } catch (error) {
+        console.error('Add Reading Error:', error.response?.data || error)
+  
+        const message =
+        error.response?.data?.message ||
+        error.userMessage ||
+        'Failed to add glucose reading'
+  
+        toast.error(message)
+      }finally{
+        setSubmitting(false)
+      }
     },
   })
 
@@ -247,7 +266,7 @@ function AddReadings() {
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-green-600 px-6 py-3 font-medium text-white hover:bg-green-700 disabled:opacity-60"
             >
               <Save size={19} />
-              Save Reading
+              {formik.isSubmitting ? 'Saving...' : 'Save Reading'}
             </button>
 
           </div>
