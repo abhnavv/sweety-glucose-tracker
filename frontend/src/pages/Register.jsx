@@ -61,7 +61,9 @@ function Register() {
         if(response.status === 201){
           toast.success(response.data.message || 'Registration Successfull!')
           resetForm()
-          navigate('/login')
+          setTimeout(() => {
+            navigate('/login')
+          }, 2000);
         }
       } catch (error) {
           toast.error(error.userMessage || error.response?.data?.message || 'Registration Failed')

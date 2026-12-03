@@ -7,6 +7,7 @@ import {
   Activity,
   X,
 } from 'lucide-react'
+import { toast } from 'react-toastify'
 
 function Sidebar({ isOpen, onClose }) {
   const navigate = useNavigate()
@@ -18,7 +19,10 @@ function Sidebar({ isOpen, onClose }) {
   ]
 
   const handleLogout = () => {
-    navigate('/login')
+    localStorage.removeItem('token')
+    localStorage.removeItem('user')
+    toast.success('Logout successfully!')
+    navigate('/login',{replace:true})
   }
 
   return (

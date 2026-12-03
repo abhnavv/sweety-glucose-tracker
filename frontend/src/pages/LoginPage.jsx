@@ -40,7 +40,9 @@ function Login() {
           localStorage.setItem('token',response.data.data.token)
           toast.success(response.data.message || 'Login Successfull!')
           resetForm()
-          navigate('/dashboard')
+          setTimeout(() => {
+            navigate('/dashboard')
+          }, 2000);
         }
       } catch (error) {
         toast.error(error.userMessage || error.response?.data?.message || 'Login Failed')
