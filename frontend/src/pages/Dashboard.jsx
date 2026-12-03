@@ -1,5 +1,8 @@
 
-import { Link } from 'react-router-dom'
+import { useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { toast } from 'react-toastify'
+
 import {
   Activity,
   TrendingUp,
@@ -12,9 +15,30 @@ import {
   ArrowRight,
 } from 'lucide-react'
 
-function Dashboard() {
+import DeleteReadingModal from '../components/DeleteReadingModal'
 
-  // Hardcoded monthly summary values
+function Dashboard() {
+  const navigate = useNavigate()
+
+  // Sample reading history
+  const initialReadings = [
+    { id: 1, date: '2026-12-03', slot: 'Morning fasting', value: 105 },
+    { id: 2, date: '2026-12-03', slot: 'After breakfast', value: 142 },
+    { id: 3, date: '2026-12-03', slot: 'After lunch', value: 128 },
+    { id: 4, date: '2026-12-02', slot: 'Morning fasting', value: 98 },
+    { id: 5, date: '2026-12-02', slot: 'After breakfast', value: 135 },
+    { id: 6, date: '2026-12-02', slot: 'After lunch', value: 120 },
+    { id: 7, date: '2026-12-02', slot: 'After dinner', value: 150 },
+    { id: 8, date: '2026-12-01', slot: 'Morning fasting', value: 110 },
+    { id: 9, date: '2026-12-01', slot: 'After breakfast', value: 145 },
+    { id: 10, date: '2026-12-01', slot: 'After dinner', value: 130 },
+  ]
+
+  // States
+  const [readings, setReadings] = useState(initialReadings)
+  const [selectedReading, setSelectedReading] = useState(null)
+
+  // Monthly summary
   const summaryCards = [
     {
       title: 'Monthly Average',
@@ -50,27 +74,15 @@ function Dashboard() {
     },
   ]
 
-  // Hardcoded glucose reading history
-  const readings = [
-    { id: 1, date: '2026-12-03', slot: 'Morning fasting', value: 105 },
-    { id: 2, date: '2026-12-03', slot: 'After breakfast', value: 142 },
-    { id: 3, date: '2026-12-03', slot: 'After lunch', value: 128 },
-    { id: 4, date: '2026-12-02', slot: 'Morning fasting', value: 98 },
-    { id: 5, date: '2026-12-02', slot: 'After breakfast', value: 135 },
-    { id: 6, date: '2026-12-02', slot: 'After lunch', value: 120 },
-    { id: 7, date: '2026-12-02', slot: 'After dinner', value: 150 },
-    { id: 8, date: '2026-12-01', slot: 'Morning fasting', value: 110 },
-    { id: 9, date: '2026-12-01', slot: 'After breakfast', value: 145 },
-    { id: 10, date: '2026-12-01', slot: 'After dinner', value: 130 },
-  ]
-
-  // Temporary actions for frontend demonstration
-  const handleEdit = (id) => {
-    console.log('Edit reading:', id)
-  }
-
+  // Delete selected reading
   const handleDelete = (id) => {
-    console.log('Delete reading:', id)
+    setReadings((previousReadings) =>
+      previousReadings.filter((reading) => reading.id !== id)
+    )
+
+    setSelectedReading(null)
+
+    toast.success('Reading deleted successfully!')
   }
 
   return (
@@ -80,6 +92,7 @@ function Dashboard() {
       <section className="flex flex-col justify-between gap-4 sm:flex-row sm:items-center">
 
         <div>
+
           <div className="flex items-center gap-2 text-sm font-medium text-green-600">
             <CalendarDays size={17} />
             Thursday, December 3, 2026
@@ -159,7 +172,7 @@ function Dashboard() {
         </div>
       </section>
 
-      {/* Complete Reading History */}
+      {/* Reading History */}
       <section className="overflow-hidden rounded-xl border border-gray-100 bg-white shadow-sm">
 
         <div className="flex flex-col justify-between gap-4 border-b border-gray-100 p-5 sm:flex-row sm:items-center">
@@ -184,10 +197,10 @@ function Dashboard() {
 
         </div>
 
-        {/* Table */}
+        {/* Reading Table */}
         <div className="overflow-x-auto">
 
-          <table className="w-full min-w-187.5 text-left">
+          <table className="w-full min-w-[750px] text-left">
 
             <thead className="bg-gray-50 text-xs uppercase text-gray-500">
               <tr>
@@ -201,64 +214,93 @@ function Dashboard() {
 
             <tbody className="divide-y divide-gray-100">
 
-              {readings.map((reading, index) => (
+              {readings.length > 0 ? (
+                readings.map((reading, index) => (
 
-                <tr
-                  key={reading.id}
-                  className="transition hover:bg-gray-50"
-                >
+                  <tr
+                    key={reading.id}
+                    className="transition hover:bg-gray-50"
+                  >
 
-                  <td className="px-6 py-4 text-sm text-gray-500">
-                    {index + 1}
-                  </td>
+                    <td className="px-6 py-4 text-sm text-gray-500">
+                      {index + 1}
+                    </td>
 
-                  <td className="px-6 py-4 text-sm text-gray-600">
-                    {reading.date}
-                  </td>
+                    <td className="px-6 py-4 text-sm text-gray-600">
+                      {reading.date}
+                    </td>
 
-                  <td className="px-6 py-4 text-sm font-medium text-gray-700">
-                    {reading.slot}
-                  </td>
+                    <td className="px-6 py-4 text-sm font-medium text-gray-700">
+                      {reading.slot}
+                    </td>
 
-                  <td className="px-6 py-4">
-                    <span className="font-semibold text-gray-800">
-                      {reading.value}
-                    </span>
+                    <td className="px-6 py-4">
+                      <span className="font-semibold text-gray-800">
+                        {reading.value}
+                      </span>
 
-                    <span className="ml-1 text-xs text-gray-400">
-                      mg/dL
-                    </span>
-                  </td>
+                      <span className="ml-1 text-xs text-gray-400">
+                        mg/dL
+                      </span>
+                    </td>
 
-                  <td className="px-6 py-4">
+                    <td className="px-6 py-4">
 
-                    <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2">
 
-                      <button
-                        type="button"
-                        onClick={() => handleEdit(reading.id)}
-                        title="Edit reading"
-                        className="rounded-lg p-2 text-blue-600 transition hover:bg-blue-50"
+                        {/* Edit */}
+                        <button
+                          type="button"
+                          onClick={() =>
+                            navigate(`/edit/${reading.id}`, {
+                              state: { reading },
+                            })
+                          }
+                          title="Edit reading"
+                          className="rounded-lg p-2 text-blue-600 transition hover:bg-blue-50"
+                        >
+                          <Pencil size={18} />
+                        </button>
+
+                        {/* Delete */}
+                        <button
+                          type="button"
+                          onClick={() => setSelectedReading(reading)}
+                          title="Delete reading"
+                          className="rounded-lg p-2 text-red-600 transition hover:bg-red-50"
+                        >
+                          <Trash2 size={18} />
+                        </button>
+
+                      </div>
+
+                    </td>
+
+                  </tr>
+
+                ))
+              ) : (
+                <tr>
+                  <td
+                    colSpan="5"
+                    className="px-6 py-12 text-center text-sm text-gray-500"
+                  >
+                    <Droplet
+                      size={30}
+                      className="mx-auto mb-3 text-gray-300"
+                    />
+                    No glucose readings available.
+                    <div className="mt-3">
+                      <Link
+                        to="/add"
+                        className="font-medium text-green-600 hover:text-green-700"
                       >
-                        <Pencil size={18} />
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(reading.id)}
-                        title="Delete reading"
-                        className="rounded-lg p-2 text-red-600 transition hover:bg-red-50"
-                      >
-                        <Trash2 size={18} />
-                      </button>
-
+                        Add your first reading
+                      </Link>
                     </div>
-
                   </td>
-
                 </tr>
-
-              ))}
+              )}
 
             </tbody>
 
@@ -266,6 +308,7 @@ function Dashboard() {
 
         </div>
 
+        {/* Table Footer */}
         <div className="flex flex-col justify-between gap-2 border-t border-gray-100 px-6 py-4 sm:flex-row sm:items-center">
 
           <p className="text-sm text-gray-500">
@@ -284,7 +327,12 @@ function Dashboard() {
 
       </section>
 
-      
+      {/* Delete Confirmation Modal */}
+      <DeleteReadingModal
+        reading={selectedReading}
+        onClose={() => setSelectedReading(null)}
+        onConfirm={handleDelete}
+      />
 
     </div>
   )
