@@ -63,7 +63,7 @@ exports.registerUserController = async (req,res) => {
         if (error.code === '23505') {
             return res.status(409).json({
                 success: false,
-                message: 'Email already registered',
+                message: 'Email already registered, Please Login !',
                 data: null
             });
         }

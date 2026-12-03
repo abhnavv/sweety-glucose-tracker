@@ -11,8 +11,12 @@ import {
   Eye,
   EyeOff
 } from 'lucide-react'
+import { registerAPI } from '../services/allApi'
+import { useNavigate } from 'react-router-dom'
+import { toast } from 'react-toastify'
 
 function Register() {
+  const navigate = useNavigate()
   const [showPassword, setShowPassword] = useState(false)
   const [showConfirmPassword, setShowConfirmPassword] = useState(false)
 
@@ -46,12 +50,23 @@ function Register() {
     },
     validationSchema,
 
-    onSubmit: (values) => {
+    onSubmit: async (values,{setSubmitting,resetForm}) => {
       const { confirmPassword, ...registerData } = values
 
       console.log('Registration Data:', registerData)
 
-      // Backend API integration will be added later
+      // Backend API integration 
+      try {
+        const response = await registerAPI(registerData)
+        toast.success(response.data.message || 'Registration Successfull!')
+        resetForm()
+        navigate('/login')
+      } catch (error) {
+          toast.error(error.userMessage || error.response?.data?.message || 'Registration Failed')
+      }finally{
+        setSubmitting(false)
+      }
+
     }
   })
 
@@ -224,10 +239,10 @@ function Register() {
 
           {/* Submit */}
           <button
-            type="submit"
+            type="submit" disabled={formik.isSubmitting}
             className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg transition-colors"
           >
-            Create Account
+            {formik.isSubmitting ? 'Creating Account' : 'Create Account'}
           </button>
 
         </form>
