@@ -58,9 +58,11 @@ function Register() {
       // Backend API integration 
       try {
         const response = await registerAPI(registerData)
-        toast.success(response.data.message || 'Registration Successfull!')
-        resetForm()
-        navigate('/login')
+        if(response.status === 201){
+          toast.success(response.data.message || 'Registration Successfull!')
+          resetForm()
+          navigate('/login')
+        }
       } catch (error) {
           toast.error(error.userMessage || error.response?.data?.message || 'Registration Failed')
       }finally{

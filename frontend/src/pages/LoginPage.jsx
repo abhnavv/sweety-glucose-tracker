@@ -4,8 +4,12 @@ import { Link } from 'react-router-dom'
 import { useFormik } from 'formik'
 import * as Yup from 'yup'
 import { Activity, Mail, Lock, Eye, EyeOff } from 'lucide-react'
+import { loginAPI } from '../services/allApi'
+import { useNavigate } from 'react-router-dom'
+import { toast } from 'react-toastify'
 
 function Login() {
+  const navigate = useNavigate()
   const [showPassword, setShowPassword] = useState(false)
 
   // Form validation
@@ -26,8 +30,23 @@ function Login() {
       password: ''
     },
     validationSchema,
-    onSubmit: (values) => {
+    onSubmit: async(values,{setSubmitting,resetForm}) => {
       console.log('Login details:', values)
+      try {
+        const response = await loginAPI(values)
+        if(response.status === 200){
+          
+          localStorage.setItem("user",JSON.stringify(response.data.data.user))
+          localStorage.setItem('token',response.data.data.token)
+          toast.success(response.data.message || 'Login Successfull!')
+          resetForm()
+          navigate('/dashboard')
+        }
+      } catch (error) {
+        toast.error(error.userMessage || error.response?.data?.message || 'Login Failed')
+      }finally{
+        setSubmitting(false)
+      }
     }
   })
 
@@ -132,10 +151,10 @@ function Login() {
 
           {/* Submit */}
           <button
-            type="submit"
+            type="submit" disabled={formik.isSubmitting}
             className="w-full bg-green-600 hover:bg-green-700 text-white font-semibold py-3 rounded-lg transition-colors"
           >
-            Login
+            {formik.isSubmitting ? 'Logging In' : 'Login'}
           </button>
 
         </form>
