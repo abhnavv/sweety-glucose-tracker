@@ -7,6 +7,7 @@ import Reports from './pages/Reports'
 import AddReadings from './pages/AddReadings'
 import Login from './pages/LoginPage'
 import AppLayout from './components/AppLayout'
+import EditReading from './pages/EditReading'
 function App() {
   
   return (
@@ -18,6 +19,7 @@ function App() {
         <Route path="/dashboard" element={<Dashboard />} />
         <Route path="/add" element={<AddReadings />} />
         <Route path="/reports" element={<Reports />} />
+        <Route path="/edit/:id" element={<EditReading />} />
       </Route>
    </Routes>
   )
