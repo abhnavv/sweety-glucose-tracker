@@ -13,9 +13,11 @@ function App() {
     <Route  path='/' element={<Navigate to='/login' replace/>}/>
     <Route path='/login' element={<Login/>}/>
     <Route path='/register' element={<Register/>}/>
-    <Route path='/dashboard' element={<Dashboard/>}/>
-    <Route path='/reports' element={<Reports/>}/>
-    <Route path='/add' element={<AddReadings/>}/>
+    <Route element={<AppLayout />}>
+        <Route path="/dashboard" element={<Dashboard />} />
+        <Route path="/add" element={<AddReadings />} />
+        <Route path="/reports" element={<Reports />} />
+      </Route>
    </Routes>
   )
 }
