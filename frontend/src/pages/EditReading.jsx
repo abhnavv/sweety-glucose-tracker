@@ -11,6 +11,7 @@ import {
   ArrowLeft,
   Save,
 } from 'lucide-react'
+import { updateReadingAPI } from '../services/allApi'
 
 function EditReading() {
   const navigate = useNavigate()
@@ -66,22 +67,30 @@ function EditReading() {
 
     validationSchema,
 
-    onSubmit: (values) => {
-      const updatedReading = {
-        ...reading,
-        id: Number(id),
-        ...values,
-        glucose_value: Number(values.glucose_value),
+    onSubmit: async (values,{setSubmitting,resetForm}) => {
+      try {
+        const response = await updateReadingAPI(id,{
+          reading_date:values.reading_date,
+          time_slot: values.time_slot,
+          glucose_value: Number(values.glucose_value)
+        })
+        if(response.status === 200){
+          toast.success('Glucose reading updated successfully!')
+          resetForm()
+          navigate('/dashboard')
+        }
+      } catch (error) {
+        console.error('Update Reading Error:', error.response?.data || error)
+        const message =
+          error.response?.data?.message ||
+          error.userMessage ||
+          'Failed to update glucose reading'
+
+        toast.error(message)
+      }finally{
+        setSubmitting(false)
       }
-
-      // Temporary until API integration
-      console.log('Updated reading:', updatedReading)
-
-      toast.success('Glucose reading updated successfully!')
-      navigate('/dashboard', {
-        state: { updatedReading },
-      })
-    },
+    }
   })
 
   const getError = (field) =>
@@ -280,11 +289,11 @@ function EditReading() {
             </button>
 
             <button
-              type="submit"
+              type="submit" disabled={formik.isSubmitting}
               className="inline-flex items-center justify-center gap-2 rounded-lg bg-blue-600 px-6 py-3 font-medium text-white hover:bg-blue-700"
             >
               <Save size={19} />
-              Save Changes
+              {formik.isSubmitting ? 'Saving..' : 'Save Changes'}
             </button>
 
           </div>
